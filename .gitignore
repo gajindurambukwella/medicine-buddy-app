@@ -3,6 +3,7 @@
 **/.dart_tool/
 **/build/
 **/.gradle/
+**/.kotlin/
 **/local.properties
 **/*.iml
 .flutter-plugins

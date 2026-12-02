@@ -507,7 +507,6 @@ class _FamilyAuthScreenState extends State<FamilyAuthScreen> {
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _password,
-                      obscureText: true,
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
                         labelText: tr(widget.language, 'password'),
@@ -688,7 +687,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   key: _form,
                   child: TextFormField(
                     controller: _password,
-                    obscureText: true,
                     decoration: InputDecoration(
                       labelText: tr(widget.language, 'new_password'),
                       prefixIcon: const Icon(Icons.lock_outline),
