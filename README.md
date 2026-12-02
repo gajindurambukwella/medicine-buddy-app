@@ -10,7 +10,7 @@ Medicine Buddy is a free, open-source community project that helps families supp
 - Elders can mark a reminder as taken or not taken; a missed response can help the family follow up.
 - A family member approves an elder phone using a short-lived, one-time pairing code.
 - Each elder has a private family update board shared only with their approved family and paired phone.
-- Family members can sign in with email or Google and request a password reset by email.
+- Family members can use email sign-in. Google sign-in and password-reset emails need the project owner to finish the Supabase account settings.
 
 ## Building a safer, kinder community
 
