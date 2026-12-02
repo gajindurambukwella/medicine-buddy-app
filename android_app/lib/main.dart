@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -7,8 +6,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mobile_scanner/mobile_scanner.dart' as mobile_scanner;
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -73,6 +75,7 @@ class _MedicineBuddyAppState extends State<MedicineBuddyApp> {
   }
 
   Future<void> _loadStartupState() async {
+    final minimumSplashTime = Future<void>.delayed(const Duration(seconds: 1));
     final preferences = await SharedPreferences.getInstance();
     final saved = preferences.getString('medicine_buddy_language') ?? 'en';
     var role = preferences.getString('medicine_buddy_role');
@@ -94,6 +97,7 @@ class _MedicineBuddyAppState extends State<MedicineBuddyApp> {
 
     final language = appStrings.containsKey(saved) ? saved : 'en';
     _appLanguage.value = language;
+    await minimumSplashTime;
     if (!mounted) return;
     setState(() {
       _language = language;
@@ -119,7 +123,7 @@ class _MedicineBuddyAppState extends State<MedicineBuddyApp> {
 
   Widget _home(String language) {
     if (!_startupReady) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const _AppLoadingScreen();
     }
     if (_role == null) {
       return WelcomeScreen(
@@ -180,6 +184,43 @@ class _MedicineBuddyAppState extends State<MedicineBuddyApp> {
       ),
     );
   }
+}
+
+class _AppLoadingScreen extends StatelessWidget {
+  const _AppLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 142,
+              height: 142,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: _green, width: 5),
+              ),
+              alignment: Alignment.center,
+              child: const BuddyLogo(size: 86),
+            ),
+            const SizedBox(height: 22),
+            const Text(
+              'Medicine Buddy',
+              style: TextStyle(
+                color: _ink,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class WelcomeScreen extends StatelessWidget {
@@ -469,8 +510,8 @@ class _FamilyAuthScreenState extends State<FamilyAuthScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: ListView(
-            padding: const EdgeInsets.all(24),
-            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               const Center(child: BuddyLogo(size: 76)),
               const SizedBox(height: 22),
@@ -578,22 +619,22 @@ class _FamilyAuthScreenState extends State<FamilyAuthScreen> {
                     child: Text(tr(widget.language, 'forgot_password')),
                   ),
                 ),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _googleSignIn,
-                icon: const Text(
-                  'G',
-                  style: TextStyle(
-                    color: Color(0xFF4285F4),
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
+                icon: Image.asset(
+                  'assets/google_logo.png',
+                  width: 22,
+                  height: 22,
+                  excludeFromSemantics: true,
                 ),
                 label: Text(tr(widget.language, 'google_signin')),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
+                  minimumSize: const Size.fromHeight(56),
                   foregroundColor: _ink,
                 ),
               ),
+              const SizedBox(height: 8),
               TextButton(
                 onPressed: _busy
                     ? null
@@ -1492,7 +1533,7 @@ class ElderProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final code = elder['elder_code'].toString();
+    final code = elder['elder_code']?.toString() ?? '';
     return Card(
       child: InkWell(
         onTap: onTap,
@@ -1532,34 +1573,134 @@ class ElderProfileCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: tr(language, 'copy_id'),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: code));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(tr(language, 'copied'))),
-                  );
-                },
-                icon: const Icon(Icons.copy_rounded, color: _green),
+                tooltip: tr(language, 'pair_qr'),
+                onPressed: code.isEmpty
+                    ? null
+                    : () => showDialog<void>(
+                        context: context,
+                        builder: (_) => ElderPairingQrDialog(
+                          elderName: elder['display_name']?.toString() ?? '',
+                          code: code,
+                          language: language,
+                        ),
+                      ),
+                icon: const Icon(Icons.qr_code_2_rounded, color: _green),
               ),
-              if (canManageFamily)
-                IconButton(
-                  tooltip: tr(language, 'family_invite'),
-                  onPressed: onInvite,
-                  icon: const Icon(Icons.group_add_outlined, color: _green),
-                ),
-              if (canManageFamily)
-                IconButton(
-                  tooltip: tr(language, 'delete_elder'),
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline, color: _danger),
-                ),
-              const Icon(Icons.chevron_right_rounded, color: _muted),
+              PopupMenuButton<String>(
+                tooltip: tr(language, 'more_actions'),
+                onSelected: (action) {
+                  if (action == 'copy') {
+                    Clipboard.setData(ClipboardData(text: code));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(tr(language, 'copied'))),
+                    );
+                  } else if (action == 'invite') {
+                    onInvite();
+                  } else if (action == 'delete') {
+                    onDelete();
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'copy',
+                    child: Text(tr(language, 'copy_id')),
+                  ),
+                  if (canManageFamily)
+                    PopupMenuItem(
+                      value: 'invite',
+                      child: Text(tr(language, 'family_invite')),
+                    ),
+                  if (canManageFamily)
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(tr(language, 'delete_elder')),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class ElderPairingQrDialog extends StatelessWidget {
+  const ElderPairingQrDialog({
+    super.key,
+    required this.elderName,
+    required this.code,
+    required this.language,
+  });
+
+  final String elderName;
+  final String code;
+  final String language;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    icon: const Icon(Icons.qr_code_2_rounded, color: _green, size: 34),
+    title: Text(tr(language, 'pair_qr_title')),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (elderName.isNotEmpty)
+            Text(
+              elderName,
+              style: const TextStyle(fontWeight: FontWeight.w700, color: _ink),
+              textAlign: TextAlign.center,
+            ),
+          const SizedBox(height: 8),
+          Text(tr(language, 'pair_qr_help'), textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: QrImageView(
+                data: 'MEDICINE_BUDDY_ELDER:$code',
+                version: QrVersions.auto,
+                size: 196,
+                backgroundColor: Colors.white,
+                errorCorrectionLevel: QrErrorCorrectLevel.M,
+                semanticsLabel: tr(language, 'pair_qr_title'),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(tr(language, 'elder_id')),
+          SelectableText(
+            code,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 2,
+              color: _ink,
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () {
+          Clipboard.setData(ClipboardData(text: code));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(tr(language, 'copied'))));
+        },
+        child: Text(tr(language, 'copy_id')),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(tr(language, 'done')),
+      ),
+    ],
+  );
 }
 
 class FamilyElderDetailScreen extends StatefulWidget {
@@ -1581,8 +1722,10 @@ class FamilyElderDetailScreen extends StatefulWidget {
 }
 
 class _FamilyElderDetailScreenState extends State<FamilyElderDetailScreen> {
+  final _packageImagePicker = ImagePicker();
   late String _language;
   late Future<_FamilyData> _data;
+  bool _scanningPackage = false;
   Timer? _timer;
 
   @override
@@ -1647,6 +1790,21 @@ class _FamilyElderDetailScreenState extends State<FamilyElderDetailScreen> {
     if (saved == true && mounted) setState(() => _data = _load());
   }
 
+  Future<void> _editMedicine(Map<String, dynamic> medicine) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => MedicineEditorSheet(
+        elder: widget.elder,
+        language: _language,
+        initialMedicine: medicine,
+      ),
+    );
+    if (saved == true && mounted) setState(() => _data = _load());
+  }
+
   Future<void> _deleteMedicine(Map<String, dynamic> medicine) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -1674,6 +1832,260 @@ class _FamilyElderDetailScreenState extends State<FamilyElderDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(_friendlyError(error, _language))),
         );
+    }
+  }
+
+  Future<void> _verifyPackage(Map<String, dynamic> medicine) async {
+    if (_scanningPackage) return;
+    setState(() => _scanningPackage = true);
+    try {
+      final scan = await _capturePackageScan(_packageImagePicker);
+      if (scan == null || !mounted) return;
+      if (scan.text.isEmpty && scan.barcodes.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr(_language, 'package_scan_empty'))),
+        );
+        return;
+      }
+      final medicineName = medicine['name']?.toString() ?? '';
+      final medicineStrength =
+          medicine['strength_label']?.toString().trim() ?? '';
+      final normalizedName = _normalizePackageText(medicineName);
+      final normalizedReadText = _normalizePackageText(scan.text);
+      final nameAppears =
+          normalizedName.length >= 3 &&
+          normalizedReadText.contains(normalizedName);
+      final normalizedStrength = _normalizePackageText(medicineStrength);
+      final strengthAppears =
+          normalizedStrength.isNotEmpty &&
+          (' $normalizedReadText ').contains(' $normalizedStrength ');
+      final ndcCandidates = scan.barcodes
+          .map(_ndcCandidate)
+          .whereType<String>()
+          .toList();
+      final ndc = ndcCandidates.isEmpty ? null : ndcCandidates.first;
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          var lookupBusy = false;
+          String? lookupText;
+          return StatefulBuilder(
+            builder: (dialogContext, updateDialog) => AlertDialog(
+              title: Text(tr(_language, 'package_check_title')),
+              content: SizedBox(
+                width: 420,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr(_language, 'package_check_privacy'),
+                        style: const TextStyle(color: _muted, height: 1.4),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        tr(_language, 'package_check_schedule'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: _ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SelectableText(
+                        '$medicineName · ${medicine['dose_label'] ?? ''}',
+                        style: const TextStyle(color: _green),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        tr(_language, 'package_check_read'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: _ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SelectableText(
+                        scan.text.isEmpty
+                            ? tr(_language, 'package_scan_no_text')
+                            : scan.text,
+                        style: const TextStyle(color: _muted, fontSize: 13),
+                      ),
+                      const SizedBox(height: 10),
+                      if (scan.text.isNotEmpty) ...[
+                        Text(
+                          tr(
+                            _language,
+                            nameAppears
+                                ? 'package_name_found'
+                                : 'package_name_not_found',
+                          ),
+                          style: TextStyle(
+                            color: nameAppears ? _green : _danger,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          medicineStrength.isEmpty
+                              ? tr(_language, 'package_strength_not_set')
+                              : tr(
+                                  _language,
+                                  strengthAppears
+                                      ? 'package_strength_found'
+                                      : 'package_strength_not_found',
+                                ),
+                          style: TextStyle(
+                            color:
+                                medicineStrength.isNotEmpty && strengthAppears
+                                ? _green
+                                : _danger,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Text(
+                        scan.barcodes.isEmpty
+                            ? tr(_language, 'package_scan_no_barcode')
+                            : '${tr(_language, 'package_scan_barcodes')}: ${scan.barcodes.join(', ')}',
+                        style: const TextStyle(color: _muted, fontSize: 13),
+                      ),
+                      if (ndc != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          tr(_language, 'package_lookup_consent'),
+                          style: const TextStyle(color: _muted, height: 1.4),
+                        ),
+                        const SizedBox(height: 6),
+                        OutlinedButton.icon(
+                          onPressed: lookupBusy
+                              ? null
+                              : () async {
+                                  updateDialog(() => lookupBusy = true);
+                                  final result = await _lookupRxNorm(ndc);
+                                  if (dialogContext.mounted) {
+                                    updateDialog(() {
+                                      lookupText = result;
+                                      lookupBusy = false;
+                                    });
+                                  }
+                                },
+                          icon: lookupBusy
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.search_rounded),
+                          label: Text(tr(_language, 'package_lookup_button')),
+                        ),
+                      ],
+                      if (lookupText != null) ...[
+                        const SizedBox(height: 8),
+                        SelectableText(
+                          lookupText!,
+                          style: const TextStyle(
+                            color: _ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          tr(_language, 'package_nlm_ack'),
+                          style: const TextStyle(color: _muted, fontSize: 11),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          tr(_language, 'package_lookup_currency'),
+                          style: const TextStyle(color: _muted, fontSize: 11),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      Text(
+                        tr(_language, 'package_check_safety'),
+                        style: const TextStyle(color: _muted, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(tr(_language, 'done')),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(tr(_language, 'scan_failed'))));
+      }
+    } finally {
+      if (mounted) setState(() => _scanningPackage = false);
+    }
+  }
+
+  Future<String> _lookupRxNorm(String ndc) async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      Future<Map<String, dynamic>> getJson(Uri uri) async {
+        final request = await client
+            .getUrl(uri)
+            .timeout(const Duration(seconds: 12));
+        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        final response = await request.close().timeout(
+          const Duration(seconds: 12),
+        );
+        final body = await response
+            .transform(utf8.decoder)
+            .join()
+            .timeout(const Duration(seconds: 12));
+        if (response.statusCode != HttpStatus.ok) {
+          throw HttpException('RxNav request failed', uri: uri);
+        }
+        return jsonDecode(body) as Map<String, dynamic>;
+      }
+
+      final identifiers = await getJson(
+        Uri.https('rxnav.nlm.nih.gov', '/REST/rxcui.json', {
+          'idtype': 'NDC',
+          'id': ndc,
+        }),
+      );
+      final idGroup = identifiers['idGroup'] as Map<String, dynamic>?;
+      final rawIds = idGroup?['rxnormId'];
+      final ids = rawIds is List
+          ? rawIds.map((value) => value.toString()).take(3).toList()
+          : rawIds is String
+          ? <String>[rawIds]
+          : <String>[];
+      if (ids.isEmpty) return tr(_language, 'package_lookup_not_found');
+
+      final names = <String>[];
+      for (final id in ids) {
+        final properties = await getJson(
+          Uri.https('rxnav.nlm.nih.gov', '/REST/rxcui/$id/properties.json'),
+        );
+        final name =
+            (properties['properties'] as Map<String, dynamic>?)?['name'];
+        if (name is String && name.isNotEmpty) names.add(name);
+      }
+      if (names.isEmpty) return tr(_language, 'package_lookup_not_found');
+      return '${tr(_language, 'package_lookup_result')}\n${names.join('\n')}';
+    } catch (_) {
+      return tr(_language, 'package_lookup_failed');
+    } finally {
+      client.close(force: true);
     }
   }
 
@@ -2073,6 +2485,10 @@ class _FamilyElderDetailScreenState extends State<FamilyElderDetailScreen> {
                             .toList(),
                         onDelete: () => _deleteMedicine(medicine),
                         onStockTap: () => _editStock(medicine),
+                        onEditDetails: () => _editMedicine(medicine),
+                        onVerifyPackage: _scanningPackage
+                            ? null
+                            : () => _verifyPackage(medicine),
                         language: _language,
                       ),
                     const SizedBox(height: 18),
@@ -2125,6 +2541,72 @@ class _FamilyData {
   final List<Map<String, dynamic>> medicines;
   final List<Map<String, dynamic>> schedules;
   final List<Map<String, dynamic>> events;
+}
+
+class _PackageScan {
+  const _PackageScan({required this.text, required this.barcodes});
+  final String text;
+  final List<String> barcodes;
+}
+
+Future<_PackageScan?> _capturePackageScan(ImagePicker picker) async {
+  final photo = await picker.pickImage(
+    source: ImageSource.camera,
+    maxWidth: 2000,
+    imageQuality: 90,
+  );
+  if (photo == null) return null;
+  final input = InputImage.fromFilePath(photo.path);
+  final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+  final barcodeScanner = BarcodeScanner(formats: const [BarcodeFormat.all]);
+  try {
+    final recognized = await recognizer.processImage(input);
+    var barcodes = <String>[];
+    try {
+      final decoded = await barcodeScanner.processImage(input);
+      barcodes = decoded
+          .map((barcode) => barcode.rawValue?.trim() ?? '')
+          .where((value) => value.isNotEmpty)
+          .toSet()
+          .toList();
+    } catch (_) {
+      // Keep the OCR comparison available if barcode decoding is unavailable.
+    }
+    return _PackageScan(text: recognized.text.trim(), barcodes: barcodes);
+  } finally {
+    try {
+      await recognizer.close();
+    } catch (_) {
+      // Continue to release the barcode scanner and temporary image.
+    }
+    try {
+      await barcodeScanner.close();
+    } catch (_) {
+      // The native scanner may already have closed after an OCR failure.
+    }
+    try {
+      await File(photo.path).delete();
+    } catch (_) {
+      // ImagePicker owns the temporary file if the platform blocks deletion.
+    }
+  }
+}
+
+String _normalizePackageText(String value) => value
+    .toLowerCase()
+    .replaceAll('µg', 'mcg')
+    .replaceAll('μg', 'mcg')
+    .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+    .replaceAllMapped(RegExp(r'(\d)([a-z])'), (m) => '${m[1]} ${m[2]}')
+    .replaceAllMapped(RegExp(r'([a-z])(\d)'), (m) => '${m[1]} ${m[2]}')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
+String? _ndcCandidate(String barcode) {
+  final value = barcode.trim();
+  if (RegExp(r'^\d{11}$').hasMatch(value)) return value;
+  if (RegExp(r'^\d{4,5}-\d{3,4}-\d{1,2}$').hasMatch(value)) return value;
+  return null;
 }
 
 class FamilyPostsPanel extends StatefulWidget {
@@ -2415,12 +2897,16 @@ class _FamilyMedicineCard extends StatelessWidget {
     required this.schedules,
     required this.onDelete,
     required this.onStockTap,
+    required this.onEditDetails,
+    required this.onVerifyPackage,
     required this.language,
   });
   final Map<String, dynamic> medicine;
   final List<Map<String, dynamic>> schedules;
   final VoidCallback onDelete;
   final VoidCallback onStockTap;
+  final VoidCallback onEditDetails;
+  final VoidCallback? onVerifyPackage;
   final String language;
 
   @override
@@ -2461,6 +2947,13 @@ class _FamilyMedicineCard extends StatelessWidget {
                       color: _ink,
                     ),
                   ),
+                  if ((medicine['strength_label']?.toString() ?? '')
+                      .trim()
+                      .isNotEmpty)
+                    Text(
+                      medicine['strength_label'].toString(),
+                      style: const TextStyle(color: _muted, fontSize: 13),
+                    ),
                   Text(
                     medicine['dose_label'].toString(),
                     style: const TextStyle(
@@ -2518,6 +3011,24 @@ class _FamilyMedicineCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
+                  TextButton.icon(
+                    onPressed: onEditDetails,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: Text(tr(language, 'edit_medicine_details')),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: onVerifyPackage,
+                    icon: const Icon(Icons.document_scanner_outlined, size: 18),
+                    label: Text(tr(language, 'verify_package')),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -2618,9 +3129,11 @@ class MedicineEditorSheet extends StatefulWidget {
     super.key,
     required this.elder,
     required this.language,
+    this.initialMedicine,
   });
   final Map<String, dynamic> elder;
   final String language;
+  final Map<String, dynamic>? initialMedicine;
 
   @override
   State<MedicineEditorSheet> createState() => _MedicineEditorSheetState();
@@ -2630,6 +3143,7 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
   final _form = GlobalKey<FormState>();
   final _imagePicker = ImagePicker();
   final _name = TextEditingController();
+  final _strength = TextEditingController();
   final _dose = TextEditingController();
   final _instructions = TextEditingController();
   final _foodInstruction = TextEditingController();
@@ -2645,9 +3159,28 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
   bool _scanning = false;
   bool _busy = false;
 
+  bool get _isEditing => widget.initialMedicine != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final medicine = widget.initialMedicine;
+    if (medicine == null) return;
+    _name.text = medicine['name']?.toString() ?? '';
+    _strength.text = medicine['strength_label']?.toString() ?? '';
+    _dose.text = medicine['dose_label']?.toString() ?? '';
+    _dosageForm = medicine['dosage_form']?.toString() ?? 'unspecified';
+    _foodInstruction.text = medicine['food_instruction']?.toString() ?? '';
+    _instructions.text = medicine['instructions']?.toString() ?? '';
+    _stockRemaining.text = medicine['stock_remaining']?.toString() ?? '';
+    _unitsPerDose.text = medicine['units_per_dose']?.toString() ?? '';
+    _stockUnit.text = medicine['stock_unit']?.toString() ?? '';
+  }
+
   @override
   void dispose() {
     _name.dispose();
+    _strength.dispose();
     _dose.dispose();
     _instructions.dispose();
     _foodInstruction.dispose();
@@ -2719,7 +3252,7 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
       }
       final suggested = _suggestMedicineFields(text);
       final name = TextEditingController(text: suggested['name']);
-      final dose = TextEditingController(text: suggested['dose']);
+      final strength = TextEditingController(text: suggested['strength']);
       try {
         final accepted = await showDialog<bool>(
           context: context,
@@ -2744,9 +3277,9 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
                   ),
                   const SizedBox(height: 10),
                   TextField(
-                    controller: dose,
+                    controller: strength,
                     decoration: InputDecoration(
-                      labelText: tr(widget.language, 'dose'),
+                      labelText: tr(widget.language, 'strength_label'),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -2780,13 +3313,13 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
         if (accepted == true && mounted) {
           setState(() {
             _name.text = name.text.trim();
-            _dose.text = dose.text.trim();
+            _strength.text = strength.text.trim();
             _lastScanText = text;
           });
         }
       } finally {
         name.dispose();
-        dose.dispose();
+        strength.dispose();
       }
     } catch (_) {
       if (mounted) {
@@ -2824,7 +3357,7 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
       );
       return;
     }
-    if (_days.isEmpty) {
+    if (!_isEditing && _days.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(tr(widget.language, 'days_required'))),
       );
@@ -2835,43 +3368,61 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
     final ownerId = _db.auth.currentUser!.id;
     String? medicineId;
     try {
-      final medicine = await _db
-          .from('medicines')
-          .insert({
-            'owner_id': ownerId,
-            'elder_id': elderId,
-            'name': _name.text.trim(),
-            'dose_label': _dose.text.trim(),
-            'dosage_form': _dosageForm,
-            'food_instruction': _foodInstruction.text.trim(),
-            'instructions': _instructions.text.trim(),
-            'stock_remaining': hasStock ? stockRemaining : null,
-            'units_per_dose': hasStock ? unitsPerDose : null,
-            'stock_unit': hasStock ? stockUnit : null,
-            'is_active': true,
-          })
-          .select('id')
-          .single();
-      medicineId = medicine['id'].toString();
-      final scheduleRows = _times
-          .map(
-            (time) => {
+      final medicineValues = {
+        'name': _name.text.trim(),
+        'strength_label': _strength.text.trim(),
+        'dose_label': _dose.text.trim(),
+        'dosage_form': _dosageForm,
+        'food_instruction': _foodInstruction.text.trim(),
+        'instructions': _instructions.text.trim(),
+        'stock_remaining': hasStock ? stockRemaining : null,
+        'units_per_dose': hasStock ? unitsPerDose : null,
+        'stock_unit': hasStock ? stockUnit : null,
+      };
+      if (_isEditing) {
+        await _db
+            .from('medicines')
+            .update(medicineValues)
+            .eq('id', widget.initialMedicine!['id']);
+      } else {
+        final medicine = await _db
+            .from('medicines')
+            .insert({
+              ...medicineValues,
               'owner_id': ownerId,
               'elder_id': elderId,
-              'medicine_id': medicineId,
-              'time_local':
-                  '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}:00',
-              'days_of_week': _days.toList()..sort(),
-              'start_date': _dateKey(_startDate),
-              'end_date': _endDate == null ? null : _dateKey(_endDate!),
               'is_active': true,
-            },
-          )
-          .toList();
-      await _db.from('medicine_schedules').insert(scheduleRows);
+            })
+            .select('id')
+            .single();
+        medicineId = medicine['id'].toString();
+        final scheduleRows = _times
+            .map(
+              (time) => {
+                'owner_id': ownerId,
+                'elder_id': elderId,
+                'medicine_id': medicineId,
+                'time_local':
+                    '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}:00',
+                'days_of_week': _days.toList()..sort(),
+                'start_date': _dateKey(_startDate),
+                'end_date': _endDate == null ? null : _dateKey(_endDate!),
+                'is_active': true,
+              },
+            )
+            .toList();
+        await _db.from('medicine_schedules').insert(scheduleRows);
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr(widget.language, 'medicine_saved'))),
+        SnackBar(
+          content: Text(
+            tr(
+              widget.language,
+              _isEditing ? 'medicine_details_saved' : 'medicine_saved',
+            ),
+          ),
+        ),
       );
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -2922,7 +3473,10 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
             ),
             const SizedBox(height: 18),
             Text(
-              tr(widget.language, 'add_medicine'),
+              tr(
+                widget.language,
+                _isEditing ? 'edit_medicine' : 'add_medicine',
+              ),
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
@@ -2943,6 +3497,16 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
                     validator: (v) => v == null || v.trim().isEmpty
                         ? tr(widget.language, 'medicine_required')
                         : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _strength,
+                    textCapitalization: TextCapitalization.none,
+                    decoration: InputDecoration(
+                      labelText: tr(widget.language, 'strength_label'),
+                      hintText: tr(widget.language, 'strength_example'),
+                      helperText: tr(widget.language, 'strength_help'),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -3093,94 +3657,96 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            _SectionHeading(
-              icon: Icons.schedule_rounded,
-              title: tr(widget.language, 'time'),
-            ),
-            for (var index = 0; index < _times.length; index++)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.alarm_rounded, color: _green),
-                  title: Text(
-                    _times[index].format(context),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                  onTap: () => _chooseTime(index),
-                  trailing: _times.length == 1
-                      ? const Icon(Icons.edit_outlined, color: _muted)
-                      : IconButton(
-                          onPressed: () =>
-                              setState(() => _times.removeAt(index)),
-                          icon: const Icon(
-                            Icons.remove_circle_outline,
-                            color: _muted,
-                          ),
-                        ),
-                ),
+            if (!_isEditing) ...[
+              const SizedBox(height: 20),
+              _SectionHeading(
+                icon: Icons.schedule_rounded,
+                title: tr(widget.language, 'time'),
               ),
-            OutlinedButton.icon(
-              onPressed: () => setState(() => _times.add(TimeOfDay.now())),
-              icon: const Icon(Icons.add),
-              label: Text(tr(widget.language, 'add_time')),
-            ),
-            const SizedBox(height: 14),
-            _SectionHeading(
-              icon: Icons.date_range_rounded,
-              title: tr(widget.language, 'schedule_dates'),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => _chooseScheduleDate(isStart: true),
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: Text(
-                    '${tr(widget.language, 'start_date')}: ${MaterialLocalizations.of(context).formatMediumDate(_startDate)}',
+              for (var index = 0; index < _times.length; index++)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.alarm_rounded, color: _green),
+                    title: Text(
+                      _times[index].format(context),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
+                    ),
+                    onTap: () => _chooseTime(index),
+                    trailing: _times.length == 1
+                        ? const Icon(Icons.edit_outlined, color: _muted)
+                        : IconButton(
+                            onPressed: () =>
+                                setState(() => _times.removeAt(index)),
+                            icon: const Icon(
+                              Icons.remove_circle_outline,
+                              color: _muted,
+                            ),
+                          ),
                   ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => _chooseScheduleDate(isStart: false),
-                  icon: const Icon(Icons.event_available_outlined),
-                  label: Text(
-                    _endDate == null
-                        ? tr(widget.language, 'end_date')
-                        : '${tr(widget.language, 'end_date')}: ${MaterialLocalizations.of(context).formatMediumDate(_endDate!)}',
-                  ),
-                ),
-                if (_endDate != null)
-                  IconButton(
-                    tooltip: tr(widget.language, 'clear_end_date'),
-                    onPressed: () => setState(() => _endDate = null),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            _SectionHeading(
-              icon: Icons.event_repeat_rounded,
-              title: tr(widget.language, 'schedule_days'),
-            ),
-            Wrap(
-              spacing: 7,
-              runSpacing: 6,
-              children: [
-                for (var day = 1; day <= 7; day++)
-                  FilterChip(
-                    label: Text(tr(widget.language, _dayKey(day))),
-                    selected: _days.contains(day),
-                    onSelected: (value) => setState(
-                      () => value ? _days.add(day) : _days.remove(day),
+              OutlinedButton.icon(
+                onPressed: () => setState(() => _times.add(TimeOfDay.now())),
+                icon: const Icon(Icons.add),
+                label: Text(tr(widget.language, 'add_time')),
+              ),
+              const SizedBox(height: 14),
+              _SectionHeading(
+                icon: Icons.date_range_rounded,
+                title: tr(widget.language, 'schedule_dates'),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _chooseScheduleDate(isStart: true),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: Text(
+                      '${tr(widget.language, 'start_date')}: ${MaterialLocalizations.of(context).formatMediumDate(_startDate)}',
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 22),
+                  OutlinedButton.icon(
+                    onPressed: () => _chooseScheduleDate(isStart: false),
+                    icon: const Icon(Icons.event_available_outlined),
+                    label: Text(
+                      _endDate == null
+                          ? tr(widget.language, 'end_date')
+                          : '${tr(widget.language, 'end_date')}: ${MaterialLocalizations.of(context).formatMediumDate(_endDate!)}',
+                    ),
+                  ),
+                  if (_endDate != null)
+                    IconButton(
+                      tooltip: tr(widget.language, 'clear_end_date'),
+                      onPressed: () => setState(() => _endDate = null),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _SectionHeading(
+                icon: Icons.event_repeat_rounded,
+                title: tr(widget.language, 'schedule_days'),
+              ),
+              Wrap(
+                spacing: 7,
+                runSpacing: 6,
+                children: [
+                  for (var day = 1; day <= 7; day++)
+                    FilterChip(
+                      label: Text(tr(widget.language, _dayKey(day))),
+                      selected: _days.contains(day),
+                      onSelected: (value) => setState(
+                        () => value ? _days.add(day) : _days.remove(day),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 22),
+            ],
             FilledButton.icon(
               onPressed: _busy || _scanning ? null : _save,
               icon: _busy
@@ -3193,7 +3759,12 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
                       ),
                     )
                   : const Icon(Icons.save_rounded),
-              label: Text(tr(widget.language, 'save_medicine')),
+              label: Text(
+                tr(
+                  widget.language,
+                  _isEditing ? 'update_medicine' : 'save_medicine',
+                ),
+              ),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
                 backgroundColor: _green,
@@ -3429,6 +4000,17 @@ class _ElderPairingScreenState extends State<ElderPairingScreen> {
     });
   }
 
+  Future<void> _scanFamilyQr() async {
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => ElderPairingQrScannerScreen(language: widget.language),
+      ),
+    );
+    if (!mounted || code == null) return;
+    _elderCode.text = code;
+    await _request();
+  }
+
   Future<void> _complete() async {
     if (_requestId == null) {
       setState(() => _error = tr(widget.language, 'pairing_sent'));
@@ -3493,6 +4075,16 @@ class _ElderPairingScreenState extends State<ElderPairingScreen> {
               ),
               const SizedBox(height: 22),
               if (!requested) ...[
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _scanFamilyQr,
+                  icon: const Icon(Icons.qr_code_scanner_rounded),
+                  label: Text(tr(widget.language, 'scan_family_qr')),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                    foregroundColor: _green,
+                  ),
+                ),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _elderCode,
                   textCapitalization: TextCapitalization.characters,
@@ -3575,6 +4167,85 @@ class _ElderPairingScreenState extends State<ElderPairingScreen> {
       ),
     );
   }
+}
+
+String? _elderCodeFromPairingQr(String? rawValue) {
+  const prefix = 'MEDICINE_BUDDY_ELDER:';
+  final value = rawValue?.trim().toUpperCase();
+  if (value == null || !value.startsWith(prefix)) return null;
+  final code = value.substring(prefix.length);
+  return RegExp(r'^[A-HJ-NP-Z2-9]{12}$').hasMatch(code) ? code : null;
+}
+
+class ElderPairingQrScannerScreen extends StatefulWidget {
+  const ElderPairingQrScannerScreen({super.key, required this.language});
+
+  final String language;
+
+  @override
+  State<ElderPairingQrScannerScreen> createState() =>
+      _ElderPairingQrScannerScreenState();
+}
+
+class _ElderPairingQrScannerScreenState
+    extends State<ElderPairingQrScannerScreen> {
+  bool _handled = false;
+  bool _invalidQrSeen = false;
+
+  void _onDetect(mobile_scanner.BarcodeCapture capture) {
+    if (_handled) return;
+    for (final barcode in capture.barcodes) {
+      final rawValue = barcode.rawValue;
+      final code = _elderCodeFromPairingQr(rawValue);
+      if (code != null) {
+        _handled = true;
+        Navigator.of(context).pop(code);
+        return;
+      }
+      if (rawValue != null && rawValue.trim().isNotEmpty && !_invalidQrSeen) {
+        setState(() => _invalidQrSeen = true);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(tr(widget.language, 'scan_family_qr'))),
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        mobile_scanner.MobileScanner(onDetect: _onDetect),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: SafeArea(
+            child: Container(
+              width: double.infinity,
+              margin: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: .72),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                tr(
+                  widget.language,
+                  _invalidQrSeen
+                      ? 'invalid_pairing_qr'
+                      : 'scan_pairing_instructions',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class ElderHomeScreen extends StatefulWidget {
@@ -4555,14 +5226,14 @@ Map<String, String> _suggestMedicineFields(String rawText) {
     }
     return {
       'name': name.replaceAll(RegExp(r'^[\s:;,.\-]+|[\s:;,.\-]+$'), ''),
-      'dose': line.substring(match.start).trim(),
+      'strength': line.substring(match.start).trim(),
     };
   }
   final name = lines.firstWhere(
     (line) => RegExp(r'[A-Za-z]{3,}').hasMatch(line),
     orElse: () => '',
   );
-  return {'name': name, 'dose': ''};
+  return {'name': name, 'strength': ''};
 }
 
 String _dateKey(DateTime day) =>

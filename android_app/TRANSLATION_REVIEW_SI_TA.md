@@ -2,6 +2,20 @@
 
 This sheet copies the current first-pass wording from the app. Please review the Sinhala and Tamil for natural, clear wording an older person can understand. Keep the meaning aligned with the English, especially the difference between “not taken” and “no response.”
 
+## QR phone pairing
+
+Please review the new pairing instructions for clear, natural language. The QR contains only the Elder ID; family approval and a one-time code are still required.
+
+**English:** Scan this QR on the elder phone. The QR contains only the Elder ID. Family approval and a one-time code are still required.
+
+**Sinhala (current):** වැඩිහිටි දුරකථනයෙන් මෙම QR පරිලෝකනය කරන්න. QR තුළ ඇත්තේ හැඳුනුම් අංකය පමණි. පවුලේ අනුමැතිය සහ එක්වර කේතය තවමත් අවශ්‍යයි.
+
+**Tamil (current):** மூத்தவரின் தொலைபேசியில் இந்த QR-ஐ ஸ்கேன் செய்யவும். QR-இல் அடையாள எண் மட்டுமே உள்ளது. குடும்ப அனுமதியும் ஒருமுறை குறியீடும் இன்னும் தேவை.
+
+**Review / corrections:**
+
+---
+
 For each item, add corrections under “Review”. If a sentence is ambiguous, flag it instead of guessing at a medical instruction. A trusted fluent adult can review it with you.
 
 ## Prescription and dose safety (`safety`)
@@ -11,6 +25,40 @@ For each item, add corrections under “Review”. If a sentence is ambiguous, f
 **Sinhala (current):** වත්මන් වෛද්‍ය නිර්දේශය හෝ ඖෂධ ලේබලය අනුගමනය කරන්න. Medicine Buddy මාත්‍රා නිර්දේශ කිරීම හෝ වෙනස් කිරීම සිදු නොකරයි. සැකයක් ඇත්නම් ඖෂධවේදියෙකුගෙන් හෝ වෛද්‍යවරයෙකුගෙන් විමසන්න.
 
 **Tamil (current):** தற்போதைய மருந்துச் சீட்டு அல்லது மருந்தக லேபிளைப் பின்பற்றவும். Medicine Buddy மருந்தளவைப் பரிந்துரைக்கவோ மாற்றவோ செய்யாது. உறுதியாகத் தெரியாவிட்டால் மருந்தாளர் அல்லது மருத்துவரிடம் கேளுங்கள்.
+
+**Review / corrections:**
+
+## Package verification and RxNorm lookup (new first-pass wording)
+
+Please review these added scan messages for clear, natural language. The package scan is not a medicine identification or dose-safety tool. Keep the warning that a name match does not confirm product strength or identity.
+
+### Package scan safety
+
+**English:** Use the current package and prescription. This scan cannot confirm the medicine or dose. If the name or strength is unclear or different, ask a pharmacist or doctor. Do not rely on this scan to decide whether to take medicine.
+
+**Sinhala (current):** වත්මන් පැකේජය සහ වෛද්‍ය නිර්දේශය භාවිත කරන්න. මෙම පරිලෝකනයෙන් ඖෂධය හෝ මාත්‍රාව තහවුරු කළ නොහැක. නම හෝ ශක්තිය පැහැදිලි නැතිනම් හෝ වෙනස් නම් ඖෂධවේදියෙකුගෙන් හෝ වෛද්‍යවරයෙකුගෙන් විමසන්න. ඖෂධය ගත යුතුද යන්න තීරණය කිරීමට මෙම පරිලෝකනය මත පමණක් රඳා නොසිටින්න.
+
+**Tamil (current):** தற்போதைய பொதியையும் மருந்துச் சீட்டையும் பயன்படுத்தவும். இந்த ஸ்கேன் மருந்தையோ மருந்தளவையோ உறுதிப்படுத்தாது. பெயர் அல்லது வலிமை தெளிவாக இல்லாவிட்டால் அல்லது வேறுபட்டால் மருந்தாளர் அல்லது மருத்துவரிடம் கேளுங்கள். மருந்தை எடுக்கலாமா என்பதைத் தீர்மானிக்க இந்த ஸ்கேனை மட்டும் நம்ப வேண்டாம்.
+
+**Review / corrections:**
+
+### Name comparison
+
+**English:** The saved medicine name appears in the recognized text. Strength and product identity are not confirmed. / The saved medicine name was not clearly found. Check the current package and prescription with a pharmacist or doctor.
+
+**Sinhala (current):** සුරැකි ඖෂධ නම කියවූ පෙළේ දක්නට ලැබේ. ඖෂධයේ ශක්තිය හෝ නිෂ්පාදනය තහවුරු වී නැත. / සුරැකි ඖෂධ නම පැහැදිලිව හමු නොවීය. වත්මන් පැකේජය සහ වෛද්‍ය නිර්දේශය ඖෂධවේදියෙකු හෝ වෛද්‍යවරයෙකු සමඟ පරීක්ෂා කරන්න.
+
+**Tamil (current):** சேமித்த மருந்துப் பெயர் வாசிக்கப்பட்ட உரையில் உள்ளது. வலிமையும் தயாரிப்பின் அடையாளமும் உறுதிப்படுத்தப்படவில்லை. / சேமித்த மருந்துப் பெயர் தெளிவாகக் கண்டறியப்படவில்லை. தற்போதைய பொதியையும் மருந்துச் சீட்டையும் மருந்தாளர் அல்லது மருத்துவருடன் சரிபார்க்கவும்.
+
+**Review / corrections:**
+
+### RxNorm data and privacy notice
+
+**English:** If you tap the lookup button, only the barcode number will be sent to the U.S. National Library of Medicine RxNav service. The photo, elder ID, schedule and account details are not sent. RxNorm is U.S.-focused and may not include medicines sold in Sri Lanka. This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product. RxNorm information may not reflect the most current or accurate data.
+
+**Sinhala (current):** සෙවීමේ බොත්තම ඔබන්නේ නම්, තීරු කේත අංකය පමණක් එක්සත් ජනපද ජාතික වෛද්‍ය පුස්තකාලයේ RxNav සේවාවට යවනු ලැබේ. ඡායාරූපය, වැඩිහිටි හැඳුනුම් අංකය, කාලසටහන හෝ ගිණුම් තොරතුරු යවන්නේ නැත. RxNorm ප්‍රධාන වශයෙන් එක්සත් ජනපද ඖෂධ සඳහා වන අතර ශ්‍රී ලංකාවේ ඖෂධ එහි නොතිබිය හැක. මෙම නිෂ්පාදනය එක්සත් ජනපද ජාතික වෛද්‍ය පුස්තකාලය (NLM), ජාතික සෞඛ්‍ය ආයතන සහ සෞඛ්‍ය හා මානව සේවා දෙපාර්තමේන්තුව වෙතින් පොදුවේ ලබාගත හැකි දත්ත අනුග්‍රහයෙන් භාවිත කරයි; NLM මෙම නිෂ්පාදනයට වගකියන්නේ නැති අතර මෙය හෝ වෙනත් කිසිදු නිෂ්පාදනයක් අනුමත හෝ නිර්දේශ නොකරයි. RxNorm තොරතුරු වඩාත්ම යාවත්කාලීන හෝ නිවැරදි දත්ත නොවිය හැක.
+
+**Tamil (current):** தேடல் பொத்தானைத் தட்டினால், பார்கோடு எண் மட்டும் அமெரிக்க தேசிய மருத்துவ நூலகத்தின் RxNav சேவைக்கு அனுப்பப்படும். படம், மூத்தவரின் அடையாள எண், அட்டவணை அல்லது கணக்குத் தகவல் அனுப்பப்படாது. RxNorm அமெரிக்க மருந்துகளை மையமாகக் கொண்டது; இலங்கையில் விற்கப்படும் மருந்துகள் அதில் இல்லாமலும் இருக்கலாம். இந்தத் தயாரிப்பு அமெரிக்க தேசிய மருத்துவ நூலகம் (NLM), தேசிய சுகாதார நிறுவனங்கள் மற்றும் சுகாதாரம் மற்றும் மனித சேவைகள் துறையின் பொதுவில் கிடைக்கும் தரவுகளைப் பயன்படுத்துகிறது; இந்தத் தயாரிப்பிற்கு NLM பொறுப்பல்ல; இதையோ வேறு எந்தத் தயாரிப்பையோ NLM அங்கீகரிக்கவோ பரிந்துரைக்கவோ இல்லை. RxNorm தகவல் மிகவும் சமீபத்திய அல்லது துல்லியமான தரவாக இல்லாமலும் இருக்கலாம்.
 
 **Review / corrections:**
 
