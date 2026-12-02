@@ -1,61 +1,33 @@
 # Medicine Buddy
 
-Medicine Buddy is an open-source Android reminder app for families helping an elder keep track of medicines. Families enter the medicine and schedule from the current prescription or pharmacy label. The elder sees a simple daily list and records each dose as **Taken** or **Not taken**.
+Medicine Buddy is a free, open-source community project that helps families support elders with everyday medication reminders. It gives families and elders a simple way to stay connected about a schedule the family has already received from a doctor or pharmacist.
 
-The app is an early community testing project. Reminder delivery depends on Android permissions and device battery settings. The shared Supabase backend now has its Firebase sender credential in Vault; end-to-end family push still needs a Firebase-configured family APK and a phone with Google Play services, and has not yet been verified on target devices. Do not rely on this app for emergency alerts or as a replacement for a clinician or pharmacist.
+## What it does
 
-## Features
+- Families can set up profiles for elders and enter medicine schedules.
+- Elders get a clear daily list with reminders in English, Sinhala, or Tamil.
+- Elders can mark a reminder as taken or not taken; a missed response can help the family follow up.
+- A family member approves an elder phone using a short-lived, one-time pairing code.
 
-- Family sign-in with email and password; family role stays selected on the device.
-- Multiple elder profiles, each with its own Elder ID.
-- Elder phone access through a family-approved, short-lived one-time pairing code.
-- Medicine schedules with dose text, instructions, days, and optional start/end dates.
-- Large, simple elder view in English, Sinhala, and Tamil.
-- Local reminders on the elder phone, repeated once per minute during the first five minutes after a scheduled dose.
-- Dose history, stock tracking, and queued updates when an elder phone reconnects.
-- Optional camera scan for Latin-script packaging text; suggestions must be checked before saving.
+## Building a safer, kinder community
 
-## Try the Android app
+Our goal is to make it easier for elders to feel supported and for families to have calm, respectful conversations about daily routines. The project is free to explore and improve, and community feedback can help make it more accessible and welcoming across languages.
 
-Install Flutter, Android Studio with the Android SDK, and a compatible JDK. Then open PowerShell or a terminal in `android_app` and run:
+Use pairing only with the elder’s knowledge and agreement. Please do not post anyone’s personal or medical information in public feedback or bug reports. Suggestions from fluent Sinhala and Tamil speakers are especially welcome so that the wording feels clear and respectful.
 
-```sh
-flutter pub get
-flutter run
-```
+## Download
 
-To create a sideloadable APK:
-
-```sh
-flutter build apk --release
-```
-
-The output is `android_app/build/app/outputs/flutter-apk/app-release.apk`. A locally built APK is for testing and is not a Play Store release.
-
-## Backend setup
-
-The app uses Supabase for family accounts, elder profiles, schedules, pairing, and dose history. SQL migrations are in [`supabase/migrations`](supabase/migrations); Edge Functions are in [`supabase/functions`](supabase/functions). To run your own instance, create a Supabase project, apply the migrations, deploy the functions, configure email/password and anonymous sign-in, and point the app to that project. Review the row-level security policies before inviting real users.
-
-For elder access, enable **Anonymous Sign-Ins** in Supabase Authentication settings. Family members use email/password accounts. Anonymous sign-up protection such as CAPTCHA or Turnstile should be configured before offering a public hosted service.
-
-## Family push notifications
-
-Elder alarms are local Android notifications. Family push alerts require Firebase Cloud Messaging and a private Firebase service-account credential stored in Supabase Vault. The service-account key must never be committed to this repository or included in the Android app. See [`android_app/README.md`](android_app/README.md) for setup steps.
-
-For your own deployment, until the backend and family APK are configured with your Firebase project, missed-dose records are created by the backend but remote FCM delivery to a closed family app is unavailable. Android can also delay alarms when notifications or exact alarms are denied, or when the phone restricts background activity. The elder phone needs to sync its schedule while online before local reminders can run offline.
+Download the latest Android app from [Releases](https://github.com/gajindurambukwella/medicine-buddy-app/releases/latest).
 
 ## Safety and privacy
 
-Medicine Buddy records what a family enters. It does not identify medicines, recommend treatment, calculate doses, or verify that a dose was taken. Confirm all medicine names and instructions against the current prescription or pharmacy label. Camera text recognition is an aid and can be wrong; Sinhala or Tamil-only labels may need manual entry.
+Medicine Buddy records information entered by a family; it does not identify medicines, recommend treatment, calculate doses, or prove that a dose was taken. Follow the current prescription or pharmacy label, and ask a clinician or pharmacist when something is unclear. Reminders are not emergency alerts and can be delayed by phone settings.
 
-Sinhala and Tamil safety wording is a first pass and needs review by fluent speakers. The app stores health-related information in the configured Supabase project; use a project you control and follow applicable privacy requirements before real-world use. The OCR recognition SDK is provided by Google ML Kit and is not open source.
+The app stores health-related information in its configured online service. Only use it with a service managed by someone you trust, and share only information needed for the reminder. Sinhala and Tamil safety wording is a first draft and should be reviewed by fluent speakers before everyday use.
 
-## Project layout
+## Help the community
 
-- `android_app/` — Flutter Android client and build instructions.
-- `supabase/migrations/` — database schema, access policies, and scheduled jobs.
-- `supabase/functions/` — pairing, caregiver invitations, and family push dispatch.
-- `LICENSE` — MIT license.
+Share accessibility ideas, report problems, or suggest clearer wording in [Issues](https://github.com/gajindurambukwella/medicine-buddy-app/issues). Keep reports kind and never include names, contact details, prescriptions, or other private health information.
 
 ## License
 
