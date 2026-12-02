@@ -2004,6 +2004,18 @@ class _FamilyMedicineCard extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if ((medicine['dosage_form']?.toString() ?? 'unspecified') !=
+                      'unspecified')
+                    Text(
+                      tr(language, 'form_${medicine['dosage_form']}'),
+                      style: const TextStyle(color: _muted, fontSize: 13),
+                    ),
+                  if ((medicine['food_instruction'] as String? ?? '')
+                      .isNotEmpty)
+                    Text(
+                      '${tr(language, 'food_prefix')}: ${medicine['food_instruction']}',
+                      style: const TextStyle(color: _muted, fontSize: 13),
+                    ),
                   if (times.isNotEmpty)
                     Text(
                       times,
@@ -2156,11 +2168,13 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
   final _name = TextEditingController();
   final _dose = TextEditingController();
   final _instructions = TextEditingController();
+  final _foodInstruction = TextEditingController();
   final _stockRemaining = TextEditingController();
   final _unitsPerDose = TextEditingController();
   final _stockUnit = TextEditingController();
   final _times = <TimeOfDay>[TimeOfDay.now()];
   final _days = <int>{1, 2, 3, 4, 5, 6, 7};
+  String _dosageForm = 'unspecified';
   DateTime _startDate = DateTime.now();
   DateTime? _endDate;
   String? _lastScanText;
@@ -2172,6 +2186,7 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
     _name.dispose();
     _dose.dispose();
     _instructions.dispose();
+    _foodInstruction.dispose();
     _stockRemaining.dispose();
     _unitsPerDose.dispose();
     _stockUnit.dispose();
@@ -2363,6 +2378,8 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
             'elder_id': elderId,
             'name': _name.text.trim(),
             'dose_label': _dose.text.trim(),
+            'dosage_form': _dosageForm,
+            'food_instruction': _foodInstruction.text.trim(),
             'instructions': _instructions.text.trim(),
             'stock_remaining': hasStock ? stockRemaining : null,
             'units_per_dose': hasStock ? unitsPerDose : null,
@@ -2473,6 +2490,43 @@ class _MedicineEditorSheetState extends State<MedicineEditorSheet> {
                     validator: (v) => v == null || v.trim().isEmpty
                         ? tr(widget.language, 'medicine_required')
                         : null,
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: _dosageForm,
+                    decoration: InputDecoration(
+                      labelText: tr(widget.language, 'dosage_form'),
+                    ),
+                    items: [
+                      for (final form in [
+                        'unspecified',
+                        'tablet',
+                        'capsule',
+                        'liquid',
+                        'other',
+                      ])
+                        DropdownMenuItem(
+                          value: form,
+                          child: Text(tr(widget.language, 'form_$form')),
+                        ),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (value) {
+                            if (value != null) {
+                              setState(() => _dosageForm = value);
+                            }
+                          },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _foodInstruction,
+                    minLines: 1,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: tr(widget.language, 'food_instruction'),
+                      helperText: tr(widget.language, 'food_instruction_help'),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Align(
@@ -3621,6 +3675,8 @@ class ElderDoseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = dose.event?['status']?.toString();
+    final form = dose.medicine['dosage_form']?.toString() ?? 'unspecified';
+    final foodInstruction = dose.medicine['food_instruction']?.toString() ?? '';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(17),
@@ -3672,6 +3728,24 @@ class ElderDoseCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (form != 'unspecified') ...[
+              const SizedBox(height: 8),
+              Text(
+                tr(language, 'form_$form'),
+                style: const TextStyle(color: _muted, fontSize: 15),
+              ),
+            ],
+            if (foodInstruction.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${tr(language, 'food_prefix')}: $foodInstruction',
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             if ((dose.medicine['instructions'] as String? ?? '')
                 .isNotEmpty) ...[
               const SizedBox(height: 8),

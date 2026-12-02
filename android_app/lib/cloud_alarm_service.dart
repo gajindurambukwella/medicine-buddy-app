@@ -109,6 +109,11 @@ class CloudAlarmService {
         if (medicine == null) continue;
         final name = medicine['name']?.toString() ?? '';
         final dose = medicine['dose_label']?.toString() ?? '';
+        final form = medicine['dosage_form']?.toString() ?? 'unspecified';
+        final formText = form == 'unspecified'
+            ? ''
+            : tr(language, 'form_$form');
+        final foodInstruction = medicine['food_instruction']?.toString() ?? '';
         final instructions = medicine['instructions']?.toString() ?? '';
         final notice = [
           name,
@@ -118,6 +123,9 @@ class CloudAlarmService {
           tr(language, 'reminder_body'),
           name,
           dose,
+          if (formText.isNotEmpty) formText,
+          if (foodInstruction.isNotEmpty)
+            '${tr(language, 'food_prefix')}: $foodInstruction',
           if (instructions.isNotEmpty) instructions,
         ].where((part) => part.isNotEmpty).join('. ');
 

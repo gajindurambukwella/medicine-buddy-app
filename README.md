@@ -5,6 +5,7 @@ Medicine Buddy is a free, open-source community project that helps families supp
 ## What it does
 
 - Families can set up profiles for elders and enter medicine schedules.
+- Schedules can record the medicine form and food directions exactly as shown on the package or prescription.
 - Elders get a clear daily list with reminders in English, Sinhala, or Tamil.
 - Elders can mark a reminder as taken or not taken; a missed response can help the family follow up.
 - A family member approves an elder phone using a short-lived, one-time pairing code.
