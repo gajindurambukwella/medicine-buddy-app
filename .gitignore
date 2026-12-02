@@ -1,0 +1,34 @@
+# Local toolchain and generated output
+.tools/
+**/.dart_tool/
+**/build/
+**/.gradle/
+**/local.properties
+**/*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Local Firebase configuration and signing material
+android_app/firebase-config.json
+**/google-services.json
+**/GoogleService-Info.plist
+**/key.properties
+**/*.jks
+**/*.keystore
+**/*service-account*.json
+
+# Supabase local state and private environment files
+supabase/.temp/
+supabase/.branches/
+.env
+.env.*
+!.env.example
+
+# Workspace-only prototype and proposal artifacts
+/archive/
+/index.html
+/manifest.webmanifest
+/server.mjs
+/sw.js
+/proposal_contact_sheet.png
+/proposal_extract.txt

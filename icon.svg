@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Medicine Buddy logo">
+  <rect width="128" height="128" rx="34" fill="#153449"/>
+  <path d="M64 105C56 98 27 76 27 54c0-17 20-26 37-9 17-17 37-8 37 9 0 22-29 44-37 51Z" fill="#B8E7CB"/>
+  <g transform="rotate(-34 64 64)">
+    <rect x="49" y="39" width="30" height="50" rx="15" fill="#fff"/>
+    <path d="M64 39h.5A14.5 14.5 0 0 1 79 53.5v10H64V39Z" fill="#146B50"/>
+  </g>
+</svg>

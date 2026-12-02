@@ -1,0 +1,174 @@
+# Sinhala and Tamil safety wording review
+
+This sheet copies the current first-pass wording from the app. Please review the Sinhala and Tamil for natural, clear wording an older person can understand. Keep the meaning aligned with the English, especially the difference between “not taken” and “no response.”
+
+For each item, add corrections under “Review”. If a sentence is ambiguous, flag it instead of guessing at a medical instruction. A trusted fluent adult can review it with you.
+
+## Prescription and dose safety (`safety`)
+
+**English:** Use the current prescription or pharmacy label. Medicine Buddy does not recommend or change doses. If unsure, ask a pharmacist or doctor.
+
+**Sinhala (current):** වත්මන් වෛද්‍ය නිර්දේශය හෝ ඖෂධ ලේබලය අනුගමනය කරන්න. Medicine Buddy මාත්‍රා නිර්දේශ කිරීම හෝ වෙනස් කිරීම සිදු නොකරයි. සැකයක් ඇත්නම් ඖෂධවේදියෙකුගෙන් හෝ වෛද්‍යවරයෙකුගෙන් විමසන්න.
+
+**Tamil (current):** தற்போதைய மருந்துச் சீட்டு அல்லது மருந்தக லேபிளைப் பின்பற்றவும். Medicine Buddy மருந்தளவைப் பரிந்துரைக்கவோ மாற்றவோ செய்யாது. உறுதியாகத் தெரியாவிட்டால் மருந்தாளர் அல்லது மருத்துவரிடம் கேளுங்கள்.
+
+**Review / corrections:**
+
+---
+
+## If unsure or a dose was missed (`elder_safety`)
+
+**English:** If you are unsure about a medicine or missed dose, follow the prescription or ask your family member, pharmacist, or doctor. Do not take an extra dose because of this reminder.
+
+**Sinhala (current):** ඖෂධයක් හෝ මඟහැරුණු මාත්‍රාවක් ගැන සැකයක් ඇත්නම් වෛද්‍ය නිර්දේශය අනුගමනය කරන්න, නැතහොත් පවුලේ සාමාජිකයෙකුගෙන්, ඖෂධවේදියෙකුගෙන් හෝ වෛද්‍යවරයෙකුගෙන් විමසන්න. මෙම මතක් කිරීම නිසා අමතර මාත්‍රාවක් ගන්න එපා.
+
+**Tamil (current):** மருந்து அல்லது தவறவிட்ட மருந்தளவு குறித்து உறுதியாகத் தெரியாவிட்டால் மருந்துச் சீட்டைப் பின்பற்றவும் அல்லது குடும்ப உறுப்பினர், மருந்தாளர் அல்லது மருத்துவரிடம் கேளுங்கள். இந்த நினைவூட்டலால் கூடுதல் மருந்தளவை எடுக்க வேண்டாம்.
+
+**Review / corrections:**
+
+---
+
+## Medicine pack scan warning (`scan_review_warning`)
+
+**English:** OCR can be wrong. Check the medicine name and strength against the pack and current prescription. This only fills the fields; it does not save or recommend a dose.
+
+**Sinhala (current):** OCR කියවීම වැරදි විය හැක. පැකේජයේ සහ වත්මන් බෙහෙත් වට්ටෝරුවේ ඖෂධ නම හා ශක්තිය සමඟ සසඳන්න. මෙය තොරතුරු පුරවයි පමණි; මාත්‍රාවක් සුරැකීම හෝ නිර්දේශ කිරීම සිදු නොකරයි.
+
+**Tamil (current):** OCR தவறாக இருக்கலாம். பொதியிலும் தற்போதைய மருந்துச் சீட்டிலும் உள்ள மருந்துப் பெயர் மற்றும் வலிமையுடன் ஒப்பிடுங்கள். இது புலங்களை மட்டும் நிரப்பும்; மருந்தளவைச் சேமிக்கவோ பரிந்துரைக்கவோ செய்யாது.
+
+**Review / corrections:**
+
+---
+
+## Dose entered from label (`dose`)
+
+**English:** Dose as written on the label
+
+**Sinhala (current):** ලේබලයේ ඇති මාත්‍රාව
+
+**Tamil (current):** லேபிளில் உள்ள மருந்தளவு
+
+**Review / corrections:**
+
+---
+
+## Label instructions (`instructions`)
+
+**English:** Instructions from the label (optional)
+
+**Sinhala (current):** ලේබලයේ උපදෙස් (විකල්ප)
+
+**Tamil (current):** லேபிளில் உள்ள வழிமுறைகள் (விருப்பம்)
+
+**Review / corrections:**
+
+---
+
+## Taken response (`took_it`)
+
+**English:** Yes, I took it
+
+**Sinhala (current):** ඔව්, මම ගත්තා
+
+**Tamil (current):** ஆம், எடுத்துக்கொண்டேன்
+
+**Review / corrections:**
+
+---
+
+## Not-taken response (`not_taken`)
+
+**English:** No, I haven’t taken it
+
+**Sinhala (current):** නැහැ, මම තවම ගත්තේ නැහැ
+
+**Tamil (current):** இல்லை, இன்னும் எடுத்துக்கொள்ளவில்லை
+
+**Review / corrections:**
+
+---
+
+## No-response status (`no_response`)
+
+**English:** No response recorded
+
+**Sinhala (current):** ප්‍රතිචාරයක් සටහන් වී නැත
+
+**Tamil (current):** பதில் எதுவும் பதிவாகவில்லை
+
+**Review / corrections:**
+
+---
+
+## Elder phone alert (`not_taken_alert`)
+
+**English:** A dose was marked as not taken. Please check with your family member.
+
+**Sinhala (current):** මාත්‍රාවක් නොගත් බව සටහන් විය. ඔබේ පවුලේ සාමාජිකයා සමඟ පරීක්ෂා කරන්න.
+
+**Tamil (current):** ஒரு மருந்தளவு எடுக்கப்படவில்லை எனப் பதிவு செய்யப்பட்டது. குடும்ப உறுப்பினரிடம் சரிபார்க்கவும்.
+
+**Review / corrections:**
+
+---
+
+## Family phone alert (`family_alert_body`)
+
+**English:** A dose was marked as not taken. Please check with your family member.
+
+**Sinhala (current):** මාත්‍රාවක් නොගත් බව සටහන් විය. පවුලේ සාමාජිකයා සමඟ පරීක්ෂා කරන්න.
+
+**Tamil (current):** ஒரு மருந்தளவு எடுக்கப்படவில்லை எனப் பதிவு செய்யப்பட்டது. குடும்ப உறுப்பினரிடம் சரிபார்க்கவும்.
+
+**Review / corrections:**
+
+---
+
+## Reminder text (`reminder_body`)
+
+**English:** It is time to check your medicine schedule.
+
+**Sinhala (current):** ඔබේ ඖෂධ කාලසටහන පරීක්ෂා කිරීමට වේලාවයි.
+
+**Tamil (current):** மருந்து அட்டவணையைப் பார்க்கும் நேரம்.
+
+**Review / corrections:**
+
+---
+
+## Optional stock count explanation (`stock_explanation`)
+
+**English:** Enter amounts and units exactly as shown on the current label. Stock is reduced only when a dose is marked Taken.
+
+**Sinhala (current):** වත්මන් ලේබලයේ සඳහන් ප්‍රමාණ හා ඒකක ඇතුළත් කරන්න. මාත්‍රාවක් ගත් බව සටහන් කළ විට පමණක් තොගය අඩු වේ.
+
+**Tamil (current):** தற்போதைய லேபிளில் உள்ள அளவுகளையும் அலகுகளையும் உள்ளிடவும். ஒரு மருந்தளவு எடுத்ததாகக் குறித்தால் மட்டுமே இருப்பு குறைக்கப்படும்.
+
+**Review / corrections:**
+
+---
+
+## Family push alerts
+
+These are generated by the server and should preserve the distinction between an explicit “not taken” response and a missing response.
+
+### Explicit not-taken alert
+
+**English:** A dose was marked as not taken. Please check with your family member.
+
+**Sinhala (current):** මාත්‍රාවක් නොගත් බව සටහන් විය. පවුලේ සාමාජිකයා සමඟ පරීක්ෂා කරන්න.
+
+**Tamil (current):** ஒரு மருந்தளவு எடுக்கப்படவில்லை எனப் பதிவு செய்யப்பட்டது. குடும்ப உறுப்பினரிடம் சரிபார்க்கவும்.
+
+**Review / corrections:**
+
+### No-response alert (5 minutes after reminder)
+
+**English:** No response was recorded 5 minutes after a scheduled reminder. Please check with your family member.
+
+**Sinhala (current):** නියමිත මතක් කිරීමෙන් මිනිත්තු 5කට පසුවත් ප්‍රතිචාරයක් සටහන් වී නැත. පවුලේ සාමාජිකයා සමඟ පරීක්ෂා කරන්න.
+
+**Tamil (current):** திட்டமிட்ட நினைவூட்டலுக்கு 5 நிமிடங்களுக்குப் பிறகும் பதில் பதிவாகவில்லை. குடும்ப உறுப்பினரிடம் சரிபார்க்கவும்.
+
+**Review / corrections:**
+
