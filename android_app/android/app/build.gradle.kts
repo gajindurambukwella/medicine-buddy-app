@@ -19,6 +19,12 @@ android {
         versionName = flutter.versionName
         multiDexEnabled = true
     }
+    signingConfigs.getByName("debug") {
+        // Keep the JAR signature alongside APK Signature Scheme v2 for
+        // compatibility with older OEM package installers.
+        enableV1Signing = true
+        enableV2Signing = true
+    }
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("debug")

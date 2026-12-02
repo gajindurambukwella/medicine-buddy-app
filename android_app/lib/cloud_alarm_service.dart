@@ -69,12 +69,12 @@ class CloudAlarmService {
       for (final medicine in medicines) medicine['id'].toString(): medicine,
     };
     final spokenAlarms = <Map<String, Object>>[];
-    final responded = <String>{};
+    final eventsByDue = <String, Map<String, dynamic>>{};
     for (final event in events) {
       final due = DateTime.parse(event['due_at'] as String)
           .toUtc()
           .millisecondsSinceEpoch;
-      responded.add('${event['schedule_id']}|$due');
+      eventsByDue['${event['schedule_id']}|$due'] = event;
     }
     for (var offset = 0; offset < 14; offset++) {
       final day = DateTime(now.year, now.month, now.day + offset);
@@ -99,12 +99,37 @@ class CloudAlarmService {
           int.parse(parts[0]),
           int.parse(parts[1]),
         );
-        if (!due.isAfter(now)) continue;
         final key = '${schedule['id']}|$dayKey';
-        if (responded.contains(
-          '${schedule['id']}|${due.toUtc().millisecondsSinceEpoch}',
-        ))
+        final event = eventsByDue[
+            '${schedule['id']}|${due.toUtc().millisecondsSinceEpoch}'];
+        final status = event?['status']?.toString();
+        if (status == 'taken' ||
+            status == 'not_taken' ||
+            status == 'skipped' ||
+            status == 'missed') {
           continue;
+        }
+        var reminderStart = due;
+        if (status == 'later') {
+          final remindAt = DateTime.tryParse(
+            event?['remind_at']?.toString() ?? '',
+          );
+          final respondedAt = DateTime.tryParse(
+            event?['responded_at']?.toString() ?? '',
+          );
+          if (remindAt != null) {
+            reminderStart = remindAt.toLocal();
+          } else if (respondedAt != null) {
+            reminderStart = respondedAt
+                .toLocal()
+                .add(const Duration(minutes: 5));
+          } else {
+            continue;
+          }
+        }
+        if (reminderStart.add(const Duration(minutes: 4)).isBefore(now)) {
+          continue;
+        }
         final medicine = medicineById[schedule['medicine_id'].toString()];
         if (medicine == null) continue;
         final name = medicine['name']?.toString() ?? '';
@@ -130,11 +155,14 @@ class CloudAlarmService {
         ].where((part) => part.isNotEmpty).join('. ');
 
         // Prompt once per minute through the five-minute response window.
-        // Refreshing after a response cancels the remaining prompts.
+        // Later starts a new five-minute window at the saved remind_at time.
+        final cycle = status == 'later'
+            ? 'later:${event?['responded_at'] ?? event?['remind_at']}'
+            : 'initial';
         for (var repeat = 0; repeat < 5; repeat++) {
-          final reminderAt = due.add(Duration(minutes: repeat));
+          final reminderAt = reminderStart.add(Duration(minutes: repeat));
           if (!reminderAt.isAfter(now)) continue;
-          final reminderKey = '$key|$repeat';
+          final reminderKey = '$key|$cycle|$repeat';
           final alarmId = _id('speech:$reminderKey');
           await _plugin.zonedSchedule(
             id: _id('notification:$reminderKey'),
@@ -181,14 +209,17 @@ class CloudAlarmService {
     String language,
     String eventId, {
     bool noResponse = false,
+    bool skipped = false,
   }) async {
+    final bodyKey = noResponse
+        ? 'family_no_response_body'
+        : skipped
+        ? 'family_skipped_body'
+        : 'family_alert_body';
     await _plugin.show(
       id: _id(eventId),
       title: tr(language, 'family_alert_title'),
-      body: tr(
-        language,
-        noResponse ? 'family_no_response_body' : 'family_alert_body',
-      ),
+      body: tr(language, bodyKey),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'medicine_buddy_family_updates',
