@@ -17,7 +17,7 @@ Medicine Buddy is a Flutter Android app for elders and the family members who he
 - Elder reminders are local Android notifications. The app schedules reminders up to 14 days ahead and repeats the prompt once per minute during the first five minutes after a scheduled dose.
 - If the elder records no response, the backend creates a missed-dose record after five minutes. The elder phone needs to sync its schedule while online before local alarms can run offline.
 - Family screens receive live updates and local notifications while the family app is open.
-- Remote notifications to a closed family app require Firebase Cloud Messaging, a Firebase app configuration, and a private Firebase service-account credential stored in Supabase Vault. **The shared project is not configured for remote family push yet.**
+- Remote notifications to a closed family app require Firebase Cloud Messaging, a matching Firebase app configuration in the family APK, a phone with Google Play services, and a private Firebase service-account credential stored in Supabase Vault. The shared Supabase backend now has the credential and scheduled dispatcher configured, but end-to-end push has not yet been verified on target phones.
 - Android can delay alarms if notification or exact-alarm permission is denied, battery optimization restricts the app, or the selected text-to-speech voice is missing. Device-specific settings vary, including on Huawei phones. Verify behavior on each target phone.
 
 ## Supabase setup

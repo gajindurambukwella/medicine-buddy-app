@@ -2,7 +2,7 @@
 
 Medicine Buddy is an open-source Android reminder app for families helping an elder keep track of medicines. Families enter the medicine and schedule from the current prescription or pharmacy label. The elder sees a simple daily list and records each dose as **Taken** or **Not taken**.
 
-The app is an early community testing project. Reminder delivery depends on Android permissions and device battery settings, and remote family push notifications need the Firebase setup below. Do not rely on this app for emergency alerts or as a replacement for a clinician or pharmacist.
+The app is an early community testing project. Reminder delivery depends on Android permissions and device battery settings. The shared Supabase backend now has its Firebase sender credential in Vault; end-to-end family push still needs a Firebase-configured family APK and a phone with Google Play services, and has not yet been verified on target devices. Do not rely on this app for emergency alerts or as a replacement for a clinician or pharmacist.
 
 ## Features
 
@@ -42,7 +42,7 @@ For elder access, enable **Anonymous Sign-Ins** in Supabase Authentication setti
 
 Elder alarms are local Android notifications. Family push alerts require Firebase Cloud Messaging and a private Firebase service-account credential stored in Supabase Vault. The service-account key must never be committed to this repository or included in the Android app. See [`android_app/README.md`](android_app/README.md) for setup steps.
 
-Until this is configured, missed-dose records are created by the backend, but remote FCM delivery to a closed family app is unavailable. Android can also delay alarms when notifications or exact alarms are denied, or when the phone restricts background activity. The elder phone needs to sync its schedule while online before local reminders can run offline.
+For your own deployment, until the backend and family APK are configured with your Firebase project, missed-dose records are created by the backend but remote FCM delivery to a closed family app is unavailable. Android can also delay alarms when notifications or exact alarms are denied, or when the phone restricts background activity. The elder phone needs to sync its schedule while online before local reminders can run offline.
 
 ## Safety and privacy
 
