@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -26,6 +27,8 @@ const _systemSettingsChannel = MethodChannel(
   'org.medicinebuddy/system_settings',
 );
 final ValueNotifier<String> _appLanguage = ValueNotifier<String>('en');
+final ValueNotifier<bool> _passwordRecoveryPending = ValueNotifier<bool>(false);
+const _authRedirect = 'org.medicinebuddy.app://auth-callback';
 const _supabaseUrl = 'https://rvyyafgpagkpnyundfsi.supabase.co';
 const _supabasePublishableKey =
     'sb_publishable_gZydx2wy-K8OUb-7mJTr5w_A8SMbmWR';
@@ -36,6 +39,13 @@ Future<void> main() async {
     url: _supabaseUrl,
     publishableKey: _supabasePublishableKey,
   );
+  _db.auth.onAuthStateChange.listen((state) {
+    if (state.event == AuthChangeEvent.passwordRecovery) {
+      _passwordRecoveryPending.value = true;
+    } else if (state.event == AuthChangeEvent.signedOut) {
+      _passwordRecoveryPending.value = false;
+    }
+  });
   final alarms = CloudAlarmService();
   await alarms.initialize();
   runApp(MedicineBuddyApp(alarms: alarms));
@@ -326,13 +336,19 @@ class FamilySessionGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<dynamic>(
-      stream: _db.auth.onAuthStateChange,
-      builder: (context, _) {
-        if (_db.auth.currentUser?.email != null) {
-          return FamilyHomeScreen(language: language, alarms: alarms);
-        }
-        return FamilyAuthScreen(language: language, alarms: alarms);
+    return ValueListenableBuilder<bool>(
+      valueListenable: _passwordRecoveryPending,
+      builder: (context, recovering, _) {
+        if (recovering) return ChangePasswordScreen(language: language);
+        return StreamBuilder<dynamic>(
+          stream: _db.auth.onAuthStateChange,
+          builder: (context, _) {
+            if (_db.auth.currentUser?.email != null) {
+              return FamilyHomeScreen(language: language, alarms: alarms);
+            }
+            return FamilyAuthScreen(language: language, alarms: alarms);
+          },
+        );
       },
     );
   }
@@ -357,6 +373,7 @@ class _FamilyAuthScreenState extends State<FamilyAuthScreen> {
   final _password = TextEditingController();
   bool _creating = false;
   bool _busy = false;
+  bool _showPassword = false;
   String? _notice;
   String? _error;
 
@@ -394,6 +411,48 @@ class _FamilyAuthScreenState extends State<FamilyAuthScreen> {
           password: _password.text,
         );
       }
+    } catch (error) {
+      if (mounted)
+        setState(() => _error = _friendlyError(error, widget.language));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _googleSignIn() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      final launched = await _db.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: _authRedirect,
+      );
+      if (!launched) throw StateError(tr(widget.language, 'google_failed'));
+    } catch (error) {
+      if (mounted)
+        setState(() => _error = _friendlyError(error, widget.language));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _forgotPassword() async {
+    final email = _email.text.trim();
+    if (!email.contains('@')) {
+      setState(() => _error = tr(widget.language, 'valid_email'));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      await _db.auth.resetPasswordForEmail(email, redirectTo: _authRedirect);
+      if (mounted) setState(() => _notice = tr(widget.language, 'reset_sent'));
     } catch (error) {
       if (mounted)
         setState(() => _error = _friendlyError(error, widget.language));
@@ -453,7 +512,21 @@ class _FamilyAuthScreenState extends State<FamilyAuthScreen> {
                       decoration: InputDecoration(
                         labelText: tr(widget.language, 'password'),
                         prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          tooltip: tr(
+                            widget.language,
+                            _showPassword ? 'hide_password' : 'show_password',
+                          ),
+                          onPressed: () =>
+                              setState(() => _showPassword = !_showPassword),
+                          icon: Icon(
+                            _showPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                          ),
+                        ),
                       ),
+                      obscureText: !_showPassword,
                       validator: (value) => value == null || value.length < 8
                           ? tr(widget.language, 'password_length')
                           : null,
@@ -498,6 +571,30 @@ class _FamilyAuthScreenState extends State<FamilyAuthScreen> {
                   ),
                 ),
               ),
+              if (!_creating)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _busy ? null : _forgotPassword,
+                    child: Text(tr(widget.language, 'forgot_password')),
+                  ),
+                ),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _googleSignIn,
+                icon: const Text(
+                  'G',
+                  style: TextStyle(
+                    color: Color(0xFF4285F4),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                label: Text(tr(widget.language, 'google_signin')),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  foregroundColor: _ink,
+                ),
+              ),
               TextButton(
                 onPressed: _busy
                     ? null
@@ -513,6 +610,138 @@ class _FamilyAuthScreenState extends State<FamilyAuthScreen> {
                   ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ChangePasswordScreen extends StatefulWidget {
+  const ChangePasswordScreen({super.key, required this.language});
+  final String language;
+
+  @override
+  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
+}
+
+class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+  final _form = GlobalKey<FormState>();
+  final _password = TextEditingController();
+  bool _busy = false;
+  bool _updated = false;
+  bool _showPassword = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _updatePassword() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _db.auth.updateUser(UserAttributes(password: _password.text));
+      if (mounted) setState(() => _updated = true);
+    } catch (error) {
+      if (mounted)
+        setState(() => _error = _friendlyError(error, widget.language));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(tr(widget.language, 'reset_password'))),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            shrinkWrap: true,
+            children: [
+              const Center(child: BuddyLogo(size: 76)),
+              const SizedBox(height: 22),
+              Text(
+                tr(
+                  widget.language,
+                  _updated ? 'password_updated' : 'choose_new_password',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: _ink,
+                ),
+              ),
+              if (!_updated) ...[
+                const SizedBox(height: 22),
+                Form(
+                  key: _form,
+                  child: TextFormField(
+                    controller: _password,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: tr(widget.language, 'new_password'),
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        tooltip: tr(
+                          widget.language,
+                          _showPassword ? 'hide_password' : 'show_password',
+                        ),
+                        onPressed: () =>
+                            setState(() => _showPassword = !_showPassword),
+                        icon: Icon(
+                          _showPassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                      ),
+                    ),
+                    obscureText: !_showPassword,
+                    validator: (value) => value == null || value.length < 8
+                        ? tr(widget.language, 'password_length')
+                        : null,
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 14),
+                  _InfoBox(
+                    text: _error!,
+                    icon: Icons.error_outline,
+                    danger: true,
+                  ),
+                ],
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: _busy ? null : _updatePassword,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                    backgroundColor: _green,
+                  ),
+                  child: _busy
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : Text(tr(widget.language, 'update_password')),
+                ),
+              ] else ...[
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () => _passwordRecoveryPending.value = false,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                    backgroundColor: _green,
+                  ),
+                  child: Text(tr(widget.language, 'continue')),
+                ),
+              ],
             ],
           ),
         ),
@@ -1874,6 +2103,12 @@ class _FamilyElderDetailScreenState extends State<FamilyElderDetailScreen> {
                       _EmptyCard(text: tr(_language, 'no_history')),
                     for (final entry in history.take(35))
                       _FamilyHistoryRow(entry: entry, language: _language),
+                    const SizedBox(height: 18),
+                    FamilyPostsPanel(
+                      elderId: widget.elder['id'].toString(),
+                      language: _language,
+                      canPost: true,
+                    ),
                     const SizedBox(height: 22),
                     SafetyNote(language: _language),
                   ],
@@ -1892,6 +2127,237 @@ class _FamilyData {
   final List<Map<String, dynamic>> medicines;
   final List<Map<String, dynamic>> schedules;
   final List<Map<String, dynamic>> events;
+}
+
+class FamilyPostsPanel extends StatefulWidget {
+  const FamilyPostsPanel({
+    super.key,
+    required this.elderId,
+    required this.language,
+    required this.canPost,
+  });
+
+  final String elderId;
+  final String language;
+  final bool canPost;
+
+  @override
+  State<FamilyPostsPanel> createState() => _FamilyPostsPanelState();
+}
+
+class _FamilyPostsPanelState extends State<FamilyPostsPanel> {
+  final _text = TextEditingController();
+  List<Map<String, dynamic>> _posts = [];
+  bool _loading = true;
+  bool _posting = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await _db
+          .from('family_posts')
+          .select('id, author_id, body, created_at')
+          .eq('elder_id', widget.elderId)
+          .order('created_at', ascending: false)
+          .limit(30);
+      if (!mounted) return;
+      setState(() => _posts = List<Map<String, dynamic>>.from(rows));
+    } catch (_) {
+      if (mounted)
+        setState(() => _error = tr(widget.language, 'family_post_error'));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _post() async {
+    final body = _text.text.trim();
+    if (body.isEmpty) return;
+    if (body.length > 500) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr(widget.language, 'family_post_too_long'))),
+      );
+      return;
+    }
+    final userId = _db.auth.currentUser?.id;
+    if (userId == null) return;
+    setState(() => _posting = true);
+    try {
+      await _db.from('family_posts').insert({
+        'elder_id': widget.elderId,
+        'author_id': userId,
+        'body': body,
+      });
+      _text.clear();
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr(widget.language, 'family_posted'))),
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = tr(widget.language, 'error'));
+    } finally {
+      if (mounted) setState(() => _posting = false);
+    }
+  }
+
+  Future<void> _delete(Map<String, dynamic> post) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        content: Text(tr(widget.language, 'family_post_delete_confirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(tr(widget.language, 'back')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(tr(widget.language, 'family_post_delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _db
+          .from('family_posts')
+          .delete()
+          .eq('id', post['id'].toString())
+          .eq('author_id', _db.auth.currentUser!.id);
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr(widget.language, 'family_post_deleted'))),
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = tr(widget.language, 'error'));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUserId = _db.auth.currentUser?.id;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _SectionHeading(
+                    icon: Icons.forum_outlined,
+                    title: tr(widget.language, 'family_posts'),
+                  ),
+                ),
+                IconButton(
+                  tooltip: tr(widget.language, 'retry'),
+                  onPressed: _loading ? null : _load,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              tr(widget.language, 'family_posts_help'),
+              style: const TextStyle(color: _muted, height: 1.35),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              tr(widget.language, 'family_posts_private'),
+              style: const TextStyle(color: _muted, fontSize: 12),
+            ),
+            if (widget.canPost) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _text,
+                maxLength: 500,
+                maxLines: 2,
+                minLines: 1,
+                decoration: InputDecoration(
+                  hintText: tr(widget.language, 'family_post_hint'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: _posting ? null : _post,
+                  icon: const Icon(Icons.send_rounded),
+                  label: Text(tr(widget.language, 'family_post_send')),
+                  style: FilledButton.styleFrom(backgroundColor: _green),
+                ),
+              ),
+            ],
+            if (_loading && _posts.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              _InfoBox(
+                text: _error!,
+                icon: Icons.cloud_off_outlined,
+                danger: true,
+              )
+            else if (_posts.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(tr(widget.language, 'family_post_empty')),
+              )
+            else
+              for (final post in _posts)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(post['body'].toString()),
+                  subtitle: Text(
+                    '${tr(widget.language, 'family_post_author')} · ${_formatPostTime(context, post['created_at'].toString())}',
+                  ),
+                  trailing: post['author_id'] == currentUserId
+                      ? IconButton(
+                          tooltip: tr(widget.language, 'family_post_delete'),
+                          onPressed: () => _delete(post),
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: _muted,
+                          ),
+                        )
+                      : null,
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _formatPostTime(BuildContext context, String raw) {
+  final date = DateTime.parse(raw).toLocal();
+  final time =
+      '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+  return '${MaterialLocalizations.of(context).formatMediumDate(date)} · ${_formatTime(context, time)}';
 }
 
 class _DoseHistoryEntry {
@@ -3617,6 +4083,12 @@ class _ElderHomeScreenState extends State<ElderHomeScreen> {
                           onTaken: () => _respond(dose, 'taken'),
                           onNotTaken: () => _respond(dose, 'not_taken'),
                         ),
+                      const SizedBox(height: 18),
+                      FamilyPostsPanel(
+                        elderId: widget.elderId,
+                        language: _language,
+                        canPost: false,
+                      ),
                       const SizedBox(height: 16),
                       Card(
                         child: Padding(
