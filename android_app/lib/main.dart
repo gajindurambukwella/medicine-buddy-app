@@ -5041,34 +5041,42 @@ class _BuddyLogoPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         const Rect.fromLTWH(0, 0, 64, 64),
-        const Radius.circular(19),
+        const Radius.circular(17),
       ),
       Paint()..color = _ink,
     );
     final heart = Path()
-      ..moveTo(32, 51)
-      ..cubicTo(27, 47, 13, 36, 13, 25)
-      ..cubicTo(13, 14, 27, 11, 32, 22)
-      ..cubicTo(37, 11, 51, 14, 51, 25)
-      ..cubicTo(51, 36, 37, 47, 32, 51)
+      ..moveTo(32, 52)
+      ..cubicTo(28, 48, 13.5, 37, 13.5, 25.5)
+      ..cubicTo(13.5, 14.5, 27, 11, 32, 21.5)
+      ..cubicTo(37, 11, 50.5, 14.5, 50.5, 25.5)
+      ..cubicTo(50.5, 37, 36, 48, 32, 52)
       ..close();
     canvas.drawPath(heart, Paint()..color = const Color(0xFFB8E7CB));
-    final pill = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(26, 27, 12, 20),
-      const Radius.circular(6),
-    );
     canvas.save();
     canvas.translate(32, 37);
-    canvas.rotate(-.68);
+    canvas.rotate(-34 * pi / 180);
     canvas.translate(-32, -37);
-    canvas.drawRRect(pill, Paint()..color = Colors.white);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(32, 27, 6, 20),
-        const Radius.circular(3),
-      ),
-      Paint()..color = _green,
-    );
+    final pill = Path()
+      ..moveTo(27, 27)
+      ..lineTo(37, 27)
+      ..arcToPoint(const Offset(44, 34), radius: const Radius.circular(7))
+      ..lineTo(44, 47)
+      ..arcToPoint(const Offset(37, 54), radius: const Radius.circular(7))
+      ..lineTo(27, 54)
+      ..arcToPoint(const Offset(20, 47), radius: const Radius.circular(7))
+      ..lineTo(20, 34)
+      ..arcToPoint(const Offset(27, 27), radius: const Radius.circular(7))
+      ..close();
+    canvas.drawPath(pill, Paint()..color = Colors.white);
+    final greenHalf = Path()
+      ..moveTo(32, 27)
+      ..lineTo(37, 27)
+      ..arcToPoint(const Offset(44, 34), radius: const Radius.circular(7))
+      ..lineTo(44, 40.5)
+      ..lineTo(32, 40.5)
+      ..close();
+    canvas.drawPath(greenHalf, Paint()..color = _green);
     canvas.restore();
     canvas.restore();
   }

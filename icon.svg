@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Medicine Buddy logo">
-  <rect width="128" height="128" rx="34" fill="#153449"/>
-  <path d="M64 105C56 98 27 76 27 54c0-17 20-26 37-9 17-17 37-8 37 9 0 22-29 44-37 51Z" fill="#B8E7CB"/>
-  <g transform="rotate(-34 64 64)">
-    <rect x="49" y="39" width="30" height="50" rx="15" fill="#fff"/>
-    <path d="M64 39h.5A14.5 14.5 0 0 1 79 53.5v10H64V39Z" fill="#146B50"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Medicine Buddy logo">
+  <rect width="64" height="64" rx="17" fill="#153449"/>
+  <path d="M32 52C28 48 13.5 37 13.5 25.5C13.5 14.5 27 11 32 21.5C37 11 50.5 14.5 50.5 25.5C50.5 37 36 48 32 52Z" fill="#B8E7CB"/>
+  <g transform="rotate(-34 32 37)">
+    <path d="M27 27H37A7 7 0 0 1 44 34V47A7 7 0 0 1 37 54H27A7 7 0 0 1 20 47V34A7 7 0 0 1 27 27Z" fill="#FFFFFF"/>
+    <path d="M32 27H37A7 7 0 0 1 44 34V40.5H32Z" fill="#146B50"/>
   </g>
 </svg>
